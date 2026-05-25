@@ -1,0 +1,16 @@
+{
+  "name": "cpq-sync",
+  "version": "1.0.0",
+  "description": "Salesforce CPQ org sync plugin for Claude Code",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "bash tests/run-validation.sh",
+    "validate": "node tests/assertions.js"
+  },
+  "dependencies": {
+    "jsforce": "^1.11.1",
+    "xml2js": "^0.6.2"
+  },
+  "devDependencies": {}
+}

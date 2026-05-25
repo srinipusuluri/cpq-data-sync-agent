@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(chmod +x /Users/srinip/sfdcdemo2/sfdcdev5/cpq-sync/tests/run-validation.sh)",
+      "Bash(bash /Users/srinip/sfdcdemo2/sfdcdev5/cpq-sync/tests/run-validation.sh)",
+      "Bash(awk 'NR==1{print \"cpq-sync/\"; next} {n=split\\($0,a,\"/\"\\); indent=\"\"; for\\(i=1;i<n;i++\\) indent=indent\"  \"; print indent\"└── \"a[n]}')",
+      "Bash(mkdir -p /Users/srinip/sfdcdemo2/sfdcdev5/.claude/commands/cpq-sync /Users/srinip/sfdcdemo2/sfdcdev5/.claude/agents && echo \"dirs created\")",
+      "Bash(cp cpq-sync/commands/setup.md           .claude/commands/cpq-sync/setup.md)",
+      "Bash(cp cpq-sync/commands/compare-metadata.md .claude/commands/cpq-sync/compare-metadata.md)",
+      "Bash(cp cpq-sync/commands/compare-data.md    .claude/commands/cpq-sync/compare-data.md)",
+      "Bash(cp cpq-sync/commands/sync-metadata.md   .claude/commands/cpq-sync/sync-metadata.md)",
+      "Bash(cp cpq-sync/commands/sync-data.md       .claude/commands/cpq-sync/sync-data.md)",
+      "Bash(cp cpq-sync/agents/org-connector.md     .claude/agents/cpq-sync-org-connector.md)",
+      "Bash(cp cpq-sync/agents/metadata-differ.md   .claude/agents/cpq-sync-metadata-differ.md)",
+      "Bash(cp cpq-sync/agents/data-differ.md      .claude/agents/cpq-sync-data-differ.md)",
+      "Bash(cp cpq-sync/agents/id-remapper.md      .claude/agents/cpq-sync-id-remapper.md)",
+      "Bash(cp cpq-sync/agents/sync-orchestrator.md .claude/agents/cpq-sync-sync-orchestrator.md)",
+      "Bash(git -C /Users/srinip/sfdcdemo2/sfdcdev5 rev-parse --show-toplevel)",
+      "Bash(git -C /Users/srinip/sfdcdemo2/sfdcdev5 status --short -- .)",
+      "Bash(ls -la /Users/srinip/sfdcdemo2/sfdcdev5/.git 2>/dev/null && echo \"HAS OWN GIT\" || echo \"NO OWN GIT\" && ls -la /Users/srinip/sfdcdemo2/ 2>/dev/null | head -10)",
+      "Read(//Users/srinip/sfdcdemo2/**)",
+      "Bash(git init *)",
+      "Bash(git add *)"
+    ],
+    "additionalDirectories": [
+      "/Users/srinip/sfdcdemo2/sfdcdev5/.claude/commands"
+    ]
+  }
+}

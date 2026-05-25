@@ -1,0 +1,55 @@
+{
+  "schedule": {
+    "Id": "a0R000000000001AAA",
+    "Name": "Laptop Pro Volume Schedule",
+    "SBQQ__Type__c": "Percent",
+    "SBQQ__DiscountUnit__c": "Percent",
+    "SBQQ__PartnerDiscount__c": false,
+    "SBQQ__ExternalId__c": "DISC-SCHED-LAPTOP-VOL-001",
+    "CreatedById": "005000000000001AAA",
+    "CreatedDate": "2024-01-20T08:00:00.000Z",
+    "LastModifiedById": "005000000000001AAA",
+    "LastModifiedDate": "2024-03-15T16:00:00.000Z"
+  },
+  "tiers": [
+    {
+      "Id": "a0T000000000001AAA",
+      "Name": "Tier 1 (1-9 units)",
+      "SBQQ__Schedule__c": "a0R000000000001AAA",
+      "SBQQ__LowerBound__c": 1,
+      "SBQQ__UpperBound__c": 9,
+      "SBQQ__Discount__c": 0,
+      "SBQQ__ExternalId__c": "DISC-TIER-LAPTOP-01",
+      "CreatedById": "005000000000001AAA",
+      "CreatedDate": "2024-01-20T08:05:00.000Z",
+      "LastModifiedById": "005000000000001AAA",
+      "LastModifiedDate": "2024-03-15T16:00:00.000Z"
+    },
+    {
+      "Id": "a0T000000000002AAA",
+      "Name": "Tier 2 (10-24 units)",
+      "SBQQ__Schedule__c": "a0R000000000001AAA",
+      "SBQQ__LowerBound__c": 10,
+      "SBQQ__UpperBound__c": 24,
+      "SBQQ__Discount__c": 15,
+      "SBQQ__ExternalId__c": "DISC-TIER-LAPTOP-02",
+      "CreatedById": "005000000000001AAA",
+      "CreatedDate": "2024-01-20T08:06:00.000Z",
+      "LastModifiedById": "005000000000001AAA",
+      "LastModifiedDate": "2024-03-15T16:00:00.000Z"
+    },
+    {
+      "Id": "a0T000000000003AAA",
+      "Name": "Tier 3 (25+ units)",
+      "SBQQ__Schedule__c": "a0R000000000001AAA",
+      "SBQQ__LowerBound__c": 25,
+      "SBQQ__UpperBound__c": null,
+      "SBQQ__Discount__c": 25,
+      "SBQQ__ExternalId__c": "DISC-TIER-LAPTOP-03",
+      "CreatedById": "005000000000001AAA",
+      "CreatedDate": "2024-01-20T08:07:00.000Z",
+      "LastModifiedById": "005000000000001AAA",
+      "LastModifiedDate": "2024-03-15T16:00:00.000Z"
+    }
+  ]
+}

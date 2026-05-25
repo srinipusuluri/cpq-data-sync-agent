@@ -1,0 +1,17 @@
+{
+  "Id": "01t000000000001AAA",
+  "Name": "Laptop Pro",
+  "ProductCode": "LAPTOP-PRO-001",
+  "Description": "High-performance laptop bundle for enterprise",
+  "IsActive": true,
+  "Family": "Hardware",
+  "SBQQ__Component__c": false,
+  "SBQQ__ExternalId__c": "LAPTOP-PRO-001",
+  "SBQQ__OptionSelectionMethod__c": "Managed",
+  "SBQQ__BundledPricing__c": false,
+  "SBQQ__QuantityUnitOfMeasure__c": "Each",
+  "CreatedById": "005000000000001AAA",
+  "CreatedDate": "2024-01-15T10:00:00.000Z",
+  "LastModifiedById": "005000000000001AAA",
+  "LastModifiedDate": "2024-03-01T14:30:00.000Z"
+}

@@ -1,0 +1,33 @@
+{
+  "name": "cpq-sync",
+  "version": "1.0.0",
+  "description": "Synchronizes Salesforce CPQ metadata and data between sandbox environments. Detects hardcoded IDs, diffs object records and metadata XML, and orchestrates safe upserts with dependency-aware ordering.",
+  "author": "cpq-sync",
+  "minClaudeCodeVersion": "1.0.0",
+  "agents": [
+    { "name": "org-connector",      "file": "agents/org-connector.md" },
+    { "name": "metadata-differ",    "file": "agents/metadata-differ.md" },
+    { "name": "data-differ",        "file": "agents/data-differ.md" },
+    { "name": "id-remapper",        "file": "agents/id-remapper.md" },
+    { "name": "sync-orchestrator",  "file": "agents/sync-orchestrator.md" },
+    { "name": "validator",          "file": "agents/validator.md" }
+  ],
+  "skills": [
+    { "name": "cpq-object-model",   "file": "skills/cpq-object-model/SKILL.md" },
+    { "name": "metadata-compare",   "file": "skills/metadata-compare/SKILL.md" },
+    { "name": "data-compare",       "file": "skills/data-compare/SKILL.md" },
+    { "name": "id-remap",           "file": "skills/id-remap/SKILL.md" },
+    { "name": "sync-data",          "file": "skills/sync-data/SKILL.md" },
+    { "name": "sync-metadata",      "file": "skills/sync-metadata/SKILL.md" },
+    { "name": "validate-id",        "file": "skills/validate-id/SKILL.md" }
+  ],
+  "commands": [
+    { "name": "setup",              "file": "commands/setup.md" },
+    { "name": "compare-metadata",   "file": "commands/compare-metadata.md" },
+    { "name": "compare-data",       "file": "commands/compare-data.md" },
+    { "name": "sync-metadata",      "file": "commands/sync-metadata.md" },
+    { "name": "sync-data",          "file": "commands/sync-data.md" },
+    { "name": "validate-ids",       "file": "commands/validate-ids.md" },
+    { "name": "test",               "file": "commands/test.md" }
+  ]
+}

@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CPQ Sync — Claude Code Plugin</title>
+<style>
+  :root {
+    --sf-blue:    #0176d3;
+    --sf-dark:    #032d60;
+    --sf-light:   #e8f4fd;
+    --sf-green:   #2e844a;
+    --sf-orange:  #dd7a01;
+    --sf-red:     #ba0517;
+    --bg:         #f4f6f9;
+    --surface:    #ffffff;
+    --border:     #d8dde6;
+    --text:       #181818;
+    --muted:      #5c5c5c;
+    --code-bg:    #1b1c1f;
+    --code-text:  #e8e8e8;
+    --tag-bg:     #e8f4fd;
+    --tag-text:   #0176d3;
+    --radius:     10px;
+    --shadow:     0 2px 12px rgba(0,0,0,.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: linear-gradient(135deg, var(--sf-dark) 0%, var(--sf-blue) 100%);
+    color: #fff;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header .logo {
+    width: 44px; height: 44px;
+    background: rgba(255,255,255,.15);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  header h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -.3px; }
+  header .badge {
+    margin-left: auto;
+    background: rgba(255,255,255,.18);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .5px;
+  }
+  header .sub {
+    font-size: .82rem;
+    opacity: .8;
+    margin-top: 2px;
+  }
+
+  /* ── Layout ── */
+  .layout {
+    display: flex;
+    flex: 1;
+    max-width: 1280px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 24px 16px;
+    gap: 24px;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 88px;
+    height: fit-content;
+  }
+  .nav-section { margin-bottom: 8px; }
+  .nav-label {
+    font-size: .68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    padding: 8px 12px 4px;
+  }
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 7px;
+    font-size: .88rem;
+    color: var(--text);
+    text-align: left;
+    transition: background .15s, color .15s;
+  }
+  .nav-btn:hover { background: var(--border); }
+  .nav-btn.active {
+    background: var(--sf-light);
+    color: var(--sf-blue);
+    font-weight: 600;
+  }
+  .nav-btn .icon { font-size: 1rem; width: 20px; text-align: center; }
+
+  /* ── Main content ── */
+  .main { flex: 1; min-width: 0; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .card-icon {
+    width: 42px; height: 42px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; flex-shrink: 0;
+  }
+  .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 3px; }
+  .card-desc { font-size: .83rem; color: var(--muted); line-height: 1.45; }
+  .card-body { padding: 18px 20px; }
+
+  /* ── Tags ── */
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tag {
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    border-radius: 20px;
+    padding: 2px 10px;
+    font-size: .75rem;
+    font-weight: 600;
+  }
+  .tag.green { background: #e3f5e3; color: var(--sf-green); }
+  .tag.orange { background: #fff3e0; color: var(--sf-orange); }
+  .tag.gray { background: #f0f0f0; color: #555; }
+
+  /* ── Section headings ── */
+  h2.section-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h3.sub-title {
+    font-size: .95rem;
+    font-weight: 700;
+    margin: 16px 0 8px;
+    color: var(--sf-dark);
+  }
+
+  /* ── Code blocks ── */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 7px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-size: .8rem;
+    line-height: 1.55;
+    margin: 10px 0;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", Consolas, monospace;
+    font-size: .82rem;
+  }
+  p > code, li > code, td > code {
+    background: #f0f0f0;
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: #c7254e;
+    font-size: .8rem;
+  }
+
+  /* ── Tables ── */
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; margin: 10px 0; }
+  th {
+    background: var(--bg);
+    text-align: left;
+    padding: 8px 12px;
+    font-weight: 700;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--muted);
+    border-bottom: 2px solid var(--border);
+  }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+
+  /* ── Prose ── */
+  p { margin: 8px 0; font-size: .88rem; line-height: 1.6; }
+  ul, ol { padding-left: 20px; font-size: .88rem; line-height: 1.7; }
+  li { margin-bottom: 2px; }
+  strong { color: var(--sf-dark); }
+
+  /* ── Pipeline diagram ── */
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .pipe-step {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+  }
+  .pipe-left {
+    width: 130px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding-right: 16px;
+    position: relative;
+  }
+  .pipe-left::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 2px;
+    background: var(--sf-blue);
+  }
+  .pipe-num {
+    background: var(--sf-blue);
+    color: #fff;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .75rem; font-weight: 700;
+    margin-top: 14px;
+  }
+  .pipe-connector {
+    width: 2px;
+    background: var(--border);
+    flex: 1;
+    margin: 0 auto;
+  }
+  .pipe-right {
+    flex: 1;
+    padding: 12px 0 12px 16px;
+    border-left: 2px solid var(--sf-blue);
+    margin-bottom: 4px;
+  }
+  .pipe-agent { font-weight: 700; font-size: .9rem; color: var(--sf-blue); }
+  .pipe-desc { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+  .pipe-cond {
+    display: inline-block;
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-size: .73rem;
+    color: #7a5200;
+    margin-top: 4px;
+  }
+
+  /* ── Overview stats ── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .stat-num { font-size: 2rem; font-weight: 800; color: var(--sf-blue); line-height: 1; }
+  .stat-label { font-size: .75rem; color: var(--muted); margin-top: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+
+  /* ── Command rows ── */
+  .cmd-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .cmd-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .cmd-top:hover { background: var(--bg); }
+  .cmd-name {
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--sf-blue);
+  }
+  .cmd-summary { font-size: .83rem; color: var(--muted); }
+  .cmd-chevron { margin-left: auto; color: var(--muted); transition: transform .2s; font-size: .9rem; }
+  .cmd-row.open .cmd-chevron { transform: rotate(90deg); }
+  .cmd-body { display: none; padding: 0 18px 16px; border-top: 1px solid var(--border); }
+  .cmd-row.open .cmd-body { display: block; }
+
+  /* ── Arg table ── */
+  .arg-badge {
+    display: inline-block;
+    background: #f0f0f0;
+    border-radius: 4px;
+    padding: 1px 7px;
+    font-size: .73rem;
+    font-weight: 700;
+    color: #555;
+    margin-left: 6px;
+  }
+  .arg-badge.req { background: #fde8e8; color: #ba0517; }
+
+  /* ── Alert boxes ── */
+  .alert {
+    border-radius: 7px;
+    padding: 12px 16px;
+    font-size: .85rem;
+    margin: 12px 0;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .alert.info { background: var(--sf-light); border-left: 3px solid var(--sf-blue); }
+  .alert.warn { background: #fff8e1; border-left: 3px solid var(--sf-orange); }
+  .alert.danger { background: #fde8e8; border-left: 3px solid var(--sf-red); }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .layout { flex-direction: column; }
+    .sidebar { width: 100%; position: static; display: flex; flex-wrap: wrap; gap: 6px; }
+    .nav-label { display: none; }
+    .nav-btn { width: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡</div>
+  <div>
+    <h1>CPQ Sync</h1>
+    <div class="sub">Claude Code Plugin &nbsp;·&nbsp; Salesforce CPQ Org Synchronization</div>
+  </div>
+  <div class="badge">v1.0.0 &nbsp;·&nbsp; API 66.0</div>
+</header>
+
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <nav class="sidebar">
+    <div class="nav-section">
+      <div class="nav-label">Plugin</div>
+      <button class="nav-btn active" onclick="show('overview', this)">
+        <span class="icon">🏠</span> Overview
+      </button>
+      <button class="nav-btn" onclick="show('architecture', this)">
+        <span class="icon">🔗</span> Architecture
+      </button>
+      <button class="nav-btn" onclick="show('commands', this)">
+        <span class="icon">⌨️</span> Commands
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Agents</div>
+      <button class="nav-btn" onclick="show('agent-orchestrator', this)">
+        <span class="icon">🎯</span> Sync Orchestrator
+      </button>
+      <button class="nav-btn" onclick="show('agent-connector', this)">
+        <span class="icon">🔌</span> Org Connector
+      </button>
+      <button class="nav-btn" onclick="show('agent-metadata', this)">
+        <span class="icon">📄</span> Metadata Differ
+      </button>
+      <button class="nav-btn" onclick="show('agent-data', this)">
+        <span class="icon">📊</span> Data Differ
+      </button>
+      <button class="nav-btn" onclick="show('agent-idremap', this)">
+        <span class="icon">🔄</span> ID Remapper
+      </button>
+      <button class="nav-btn" onclick="show('agent-validator', this)">
+        <span class="icon">✅</span> Validator
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Skills</div>
+      <button class="nav-btn" onclick="show('skill-model', this)">
+        <span class="icon">🗂️</span> CPQ Object Model
+      </button>
+      <button class="nav-btn" onclick="show('skill-metacmp', this)">
+        <span class="icon">🧬</span> Metadata Compare
+      </button>
+      <button class="nav-btn" onclick="show('skill-datacmp', this)">
+        <span class="icon">⚖️</span> Data Compare
+      </button>
+      <button class="nav-btn" onclick="show('skill-idremap', this)">
+        <span class="icon">🔍</span> ID Remap
+      </button>
+      <button class="nav-btn" onclick="show('skill-syncdata', this)">
+        <span class="icon">📤</span> Sync Data
+      </button>
+      <button class="nav-btn" onclick="show('skill-syncmeta', this)">
+        <span class="icon">🚀</span> Sync Metadata
+      </button>
+      <button class="nav-btn" onclick="show('skill-validate', this)">
+        <span class="icon">🛡️</span> Validate ID
+      </button>
+    </div>
+  </nav>
+
+  <!-- ── Main ── -->
+  <main class="main">
+
+    <!-- OVERVIEW -->
+    <div id="overview" class="tab-panel active">
+      <h2 class="section-title">⚡ CPQ Sync Plugin</h2>
+      <div class="stats">
+        <div class="stat-card"><div class="stat-num">6</div><div class="stat-label">Agents</div></div>
+        <div class="stat-card"><div class="stat-num">7</div><div class="stat-label">Skills</div></div>
+        <div class="stat-card"><div class="stat-num">7</div><div class="stat-label">Commands</div></div>
+        <div class="stat-card"><div class="stat-num">19</div><div class="stat-label">Tests passing</div></div>
+        <div class="stat-card"><div class="stat-num">66.0</div><div class="stat-label">SF API Version</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#e8f4fd; font-size:1.5rem">⚡</div>
+          <div>
+            <div class="card-title">What is CPQ Sync?</div>
+            <div class="card-desc">A Claude Code plugin that synchronizes Salesforce CPQ metadata and record data between sandbox environments — with safety rails.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <p>CPQ Sync handles the hardest parts of moving CPQ configuration between orgs:</p>
+          <ul style="margin-top:8px">
+            <li><strong>Hardcoded ID detection</strong> — scans every field for embedded 15/18-char Salesforce IDs that would silently break in the target org</li>
+            <li><strong>Metadata XML diffing</strong> — normalizes and compares metadata XML, stripping volatile fields like <code>createdById</code> so only real changes are reported</li>
+            <li><strong>Field-level data diff</strong> — compares SOQL query results record-by-record, skipping system and formula fields</li>
+            <li><strong>Dependency-aware sync</strong> — upserts in the correct order (Product2 → DiscountSchedule → Options → PriceRule → PriceAction) so FK constraints never fail</li>
+            <li><strong>Audit logging</strong> — every write goes through a single audit logger to <code>~/.cpq-sync/logs/</code></li>
+          </ul>
+          <div class="alert info" style="margin-top:14px">
+            <span>ℹ️</span>
+            <div>Always run with <code>--dry-run</code> first. The sync is blocked if any unresolved hardcoded IDs remain.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#e3f5e3">⌨️</div>
+          <div>
+            <div class="card-title">Quick Start</div>
+            <div class="card-desc">Run these commands in order for a first-time sync</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <pre><code># 1. Configure orgs (one-time)
+/cpq-sync:setup --source DEV --target UAT --verify
+
+# 2. See what metadata differs
+/cpq-sync:compare-metadata --source DEV --target UAT
+
+# 3. Check CPQ data drift for a specific object
+/cpq-sync:compare-data --source DEV --target UAT --object SBQQ__PriceAction__c
+
+# 4. Scan for hardcoded IDs before touching anything
+/cpq-sync:validate-ids --org DEV --object SBQQ__PriceAction__c --check-target UAT
+
+# 5. Dry-run the full bundle sync
+/cpq-sync:sync-data --source DEV --target UAT --bundle "Laptop Pro" --dry-run
+
+# 6. Run the bundled self-tests (no org needed)
+/cpq-sync:test</code></pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#fff3e0">📁</div>
+          <div>
+            <div class="card-title">Tech Stack</div>
+            <div class="card-desc">Runtime dependencies and environment requirements</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <table>
+            <tr><th>Component</th><th>Details</th></tr>
+            <tr><td>Runtime</td><td>Node.js ≥ 18 (no compilation step)</td></tr>
+            <tr><td>SF API access</td><td>jsforce + @salesforce/cli (sf)</td></tr>
+            <tr><td>Metadata operations</td><td>sf project retrieve / deploy</td></tr>
+            <tr><td>Data operations</td><td>Bulk API v2 via sf data upsert bulk</td></tr>
+            <tr><td>XML normalization</td><td>xml2js</td></tr>
+            <tr><td>Credentials</td><td>SF CLI credential store (OS keychain where available)</td></tr>
+            <tr><td>Audit logs</td><td><code>~/.cpq-sync/logs/cpq-sync-YYYY-MM-DD.jsonl</code></td></tr>
+            <tr><td>Config</td><td><code>~/.cpq-sync/config.json</code> (0600 permissions)</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARCHITECTURE -->
+    <div id="architecture" class="tab-panel">
+      <h2 class="section-title">🔗 Pipeline Architecture</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#e8f4fd">🎯</div>
+          <div>
+            <div class="card-title">Sync Pipeline — 10 Stages</div>
+            <div class="card-desc">The sync-orchestrator drives all stages. Each numbered step delegates to a specialist agent.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="pipeline">
+            <div class="pipe-step">
+              <div style="width:130px;text-align:right;padding-right:20px;padding-top:14px"><span style="background:var(--sf-blue);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:.75rem;font-weight:700">1</span></div>
+              <div style="border-left:3px solid var(--sf-blue);padding:12px 0 12px 18px;flex:1">
+                <div class="pipe-agent">🔌 org-connector</div>
+                <div class="pipe-desc">Establishes authenticated sessions for both source and target orgs. Returns session objects consumed by all downstream agents.</div>
+              </div>
+            </div>
+            <div style="border-left:3px solid var(--border);margin-left:130px;height:12px"></div>
+            <div class="pipe-step">
+              <div style="width:130px;text-align:right;padding-right:20px;padding-top:14px"><span style="background:var(--sf-blue);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:.75rem;font-weight:700">2</span></div>
+              <div style="border-left:3px solid var(--sf-blue);padding:12px 0 12px 18px;flex:1">
+                <div class="pipe-agent">✅ validator (pre-flight)</div>
+                <div class="pipe-desc">Hardcoded ID scan, required field check, evaluation order uniqueness, picklist value existence. Blocks on any CRITICAL issue.</div>
+              </div>
+            </div>
+            <div style="border-left:3px solid var(--border);margin-left:130px;height:12px"></div>
+            <div class="pipe-step">
+              <div style="width:130px;text-align:right;padding-right:20px;padding-top:14px"><span style="background:var(--sf-blue);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:.75rem;font-weight:700">3</span></div>
+              <div style="border-left:3px solid var(--sf-blue);padding:12px 0 12px 18px;flex:1">
+                <div class="pipe-agent">🔄 id-remapper</div>
+                <div class="pipe-desc">Scans all source records for 15/18-char IDs. Resolves each via external ID → name → fuzzy lookup. Builds source→target remap map.</div>
+              </div>
+            </div>
+            <div style="border-left:3px solid var(--border);margin-left:130px;height:12px"></div>
+            <div class="pipe-step">
+              <div style="width:130px;text-align:right;padding-right:20px;padding-top:14px"><span style="background:var(--sf-blue);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:.75rem;font-weight:700">4</span></div>
+              <div style="border-left:3px solid var(--sf-blue);padding:12px 0 12px 18px;flex:1">
+                <div class="pipe-agent">📄 metadata-differ</div>
+                <div class="pipe-desc">Retrieves metadata XML from both orgs, normalizes (strips createdById etc.), diffs line-by-line. Reports added/removed/modified.</div>
+                <div class="pipe-cond">Only runs if --types flag provided</div>
+              </div>
+            </div>
+            <div style="border-left:3px solid var(--border);margin-left:130px;height:12px"></div>
+            <div class="pipe-step">
+              <div style="width:130px;text-align:right;padding-right:20px;padding-top:14px"><span style="background:var(--sf-blue);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:.75rem;font-weight:700">5</span></div>
+              <div style="border-left:3px solid var(--sf-blue);padding:12px 0 12px 18px;flex:1">
+                <div class="pipe-agent">📊 data-differ</div>
+                <div class="pipe-desc">SOQL queries both orgs, matches records by external ID, produces field-level diff. Skips system and formula fields.</div>
+              </div>
+            </div>
+            <div style="border-left:3px solid var(--border);margin-left:130px;height:12px"></div>
+            <div class="pipe-step">
+              <div style="width:130px;text-align:right;padding-right:20px;padding-top:14px"><span style="background:var(--sf-orange);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:.75rem;font-weight:700">6</span></div>
+              <div style="border-left:3px solid var(--sf-orange);padding:12px 0 12px 18px;flex:1">
+                <div class="pipe-agent" style="color:var(--sf-orange)">⏸ DRY-RUN STOP</div>
+                <div class="pipe-desc">If --dry-run flag is set, print preview report and exit here. No writes to any org.</div>
+                <div class="pipe-cond">Only if --dry-run</div>
+              </div>
+            </div>
+            <div style="border-left:3px solid var(--border);margin-left:130px;height:12px"></div>
+            <div class="pipe-step">
+              <div style="width:130px;text-align:right;padding-right:20px;padding-top:14px"><span style="background:var(--sf-blue);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:.75rem;font-weight:700">7</span></div>
+              <div style="border-left:3px solid var(--sf-blue);padding:12px 0 12px 18px;flex:1">
+                <div class="pipe-agent">🚀 sync-metadata</div>
+                <div class="pipe-desc">Backs up target state, builds selective package.xml, deploys with RunLocalTests. Strips Profile/PermSet changes automatically.</div>
+                <div class="pipe-cond">Only if metadata changes exist</div>
+              </div>
+            </div>
+            <div style="border-left:3px solid var(--border);margin-left:130px;height:12px"></div>
+            <div class="pipe-step">
+              <div style="width:130px;text-align:right;padding-right:20px;padding-top:14px"><span style="background:var(--sf-blue);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:.75rem;font-weight:700">8</span></div>
+              <div style="border-left:3px solid var(--sf-blue);padding:12px 0 12px 18px;flex:1">
+                <div class="pipe-agent">📤 sync-data</div>
+                <div class="pipe-desc">Upserts records via Bulk API v2 in dependency order. Applies ID remap map. Stops if parent records fail — never orphans children.</div>
+              </div>
+            </div>
+            <div style="border-left:3px solid var(--border);margin-left:130px;height:12px"></div>
+            <div class="pipe-step">
+              <div style="width:130px;text-align:right;padding-right:20px;padding-top:14px"><span style="background:var(--sf-blue);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:.75rem;font-weight:700">9</span></div>
+              <div style="border-left:3px solid var(--sf-blue);padding:12px 0 12px 18px;flex:1">
+                <div class="pipe-agent">✅ validator (post-flight)</div>
+                <div class="pipe-desc">Record count match, FK integrity spot-check, evaluation order uniqueness in target. CRITICAL failures trigger rollback consultation.</div>
+              </div>
+            </div>
+            <div style="border-left:3px solid var(--border);margin-left:130px;height:12px"></div>
+            <div class="pipe-step">
+              <div style="width:130px;text-align:right;padding-right:20px;padding-top:14px"><span style="background:var(--sf-green);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:.75rem;font-weight:700">10</span></div>
+              <div style="border-left:3px solid var(--sf-green);padding:12px 0 12px 18px;flex:1">
+                <div class="pipe-agent" style="color:var(--sf-green)">📋 audit-log</div>
+                <div class="pipe-desc">Writes a full JSONL run summary to ~/.cpq-sync/logs/ with per-stage status, record counts, and duration.</div>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="sub-title" style="margin-top:24px">CPQ Object Insertion Order</h3>
+          <table>
+            <tr><th>#</th><th>Object</th><th>Depends on</th><th>External ID field</th></tr>
+            <tr><td>1</td><td><code>Product2</code></td><td>—</td><td><code>ProductCode</code></td></tr>
+            <tr><td>2</td><td><code>SBQQ__DiscountSchedule__c</code></td><td>—</td><td><code>SBQQ__ExternalId__c</code></td></tr>
+            <tr><td>3</td><td><code>SBQQ__DiscountTier__c</code></td><td>DiscountSchedule</td><td><code>SBQQ__ExternalId__c</code></td></tr>
+            <tr><td>4</td><td><code>SBQQ__ProductOptionGroup__c</code></td><td>Product2</td><td><code>SBQQ__ExternalId__c</code></td></tr>
+            <tr><td>5</td><td><code>SBQQ__ProductOption__c</code></td><td>Product2, OptionGroup</td><td><code>SBQQ__ExternalId__c</code></td></tr>
+            <tr><td>6</td><td><code>SBQQ__PriceRule__c</code></td><td>Product2 (optional)</td><td><code>SBQQ__ExternalId__c</code></td></tr>
+            <tr><td>7</td><td><code>SBQQ__PriceCondition__c</code></td><td>PriceRule</td><td><code>SBQQ__ExternalId__c</code></td></tr>
+            <tr><td>8</td><td><code>SBQQ__PriceAction__c</code></td><td>PriceRule</td><td><code>SBQQ__ExternalId__c</code></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMMANDS -->
+    <div id="commands" class="tab-panel">
+      <h2 class="section-title">⌨️ Slash Commands</h2>
+      <p style="margin-bottom:16px;color:var(--muted)">All commands are available in Claude Code by typing <code>/cpq-sync:</code> in the chat. Run <code>/cpq-sync:test</code> first to verify the plugin is working.</p>
+
+      <!-- setup -->
+      <div class="cmd-row" onclick="toggleCmd(this)">
+        <div class="cmd-top">
+          <span style="font-size:1.2rem">🔧</span>
+          <div>
+            <div class="cmd-name">/cpq-sync:setup</div>
+            <div class="cmd-summary">Interactive wizard — configures orgs, writes ~/.cpq-sync/config.json</div>
+          </div>
+          <span class="cmd-chevron">▶</span>
+        </div>
+        <div class="cmd-body">
+          <table style="margin-top:12px">
+            <tr><th>Argument</th><th>Type</th><th>Required</th><th>Description</th></tr>
+            <tr><td><code>--source</code></td><td>string</td><td><span class="arg-badge">optional</span></td><td>Source org alias (e.g. DEV). Prompts if omitted.</td></tr>
+            <tr><td><code>--target</code></td><td>string</td><td><span class="arg-badge">optional</span></td><td>Target org alias (e.g. UAT). Prompts if omitted.</td></tr>
+            <tr><td><code>--verify</code></td><td>flag</td><td><span class="arg-badge">optional</span></td><td>After saving config, probe both orgs for connectivity.</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- compare-metadata -->
+      <div class="cmd-row" onclick="toggleCmd(this)">
+        <div class="cmd-top">
+          <span style="font-size:1.2rem">🧬</span>
+          <div>
+            <div class="cmd-name">/cpq-sync:compare-metadata</div>
+            <div class="cmd-summary">Diff metadata XML between orgs — reports added/removed/modified components</div>
+          </div>
+          <span class="cmd-chevron">▶</span>
+        </div>
+        <div class="cmd-body">
+          <table style="margin-top:12px">
+            <tr><th>Argument</th><th>Type</th><th>Required</th><th>Description</th></tr>
+            <tr><td><code>--source</code></td><td>string</td><td><span class="arg-badge req">required</span></td><td>Source org alias</td></tr>
+            <tr><td><code>--target</code></td><td>string</td><td><span class="arg-badge req">required</span></td><td>Target org alias</td></tr>
+            <tr><td><code>--types</code></td><td>string</td><td><span class="arg-badge">optional</span></td><td>Comma-separated metadata types (default: all in package.xml)</td></tr>
+            <tr><td><code>--output</code></td><td>string</td><td><span class="arg-badge">optional</span></td><td>Path to write JSON report</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- compare-data -->
+      <div class="cmd-row" onclick="toggleCmd(this)">
+        <div class="cmd-top">
+          <span style="font-size:1.2rem">⚖️</span>
+          <div>
+            <div class="cmd-name">/cpq-sync:compare-data</div>
+            <div class="cmd-summary">Field-level data diff for a CPQ object — also flags hardcoded IDs</div>
+          </div>
+          <span class="cmd-chevron">▶</span>
+        </div>
+        <div class="cmd-body">
+          <table style="margin-top:12px">
+            <tr><th>Argument</th><th>Type</th><th>Required</th><th>Description</th></tr>
+            <tr><td><code>--source</code></td><td>string</td><td><span class="arg-badge req">required</span></td><td>Source org alias</td></tr>
+            <tr><td><code>--target</code></td><td>string</td><td><span class="arg-badge req">required</span></td><td>Target org alias</td></tr>
+            <tr><td><code>--object</code></td><td>string</td><td><span class="arg-badge req">required</span></td><td>CPQ API object name (e.g. SBQQ__PriceAction__c)</td></tr>
+            <tr><td><code>--where</code></td><td>string</td><td><span class="arg-badge">optional</span></td><td>SOQL WHERE clause to filter records</td></tr>
+            <tr><td><code>--match-field</code></td><td>string</td><td><span class="arg-badge">optional</span></td><td>Match field (default: SBQQ__ExternalId__c)</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- sync-metadata -->
+      <div class="cmd-row" onclick="toggleCmd(this)">
+        <div class="cmd-top">
+          <span style="font-size:1.2rem">🚀</span>
+          <div>
+            <div class="cmd-name">/cpq-sync:sync-metadata</div>
+            <div class="cmd-summary">Deploy metadata changes source → target (backs up first, supports --dry-run)</div>
+          </div>
+          <span class="cmd-chevron">▶</span>
+        </div>
+        <div class="cmd-body">
+          <table style="margin-top:12px">
+            <tr><th>Argument</th><th>Type</th><th>Required</th><th>Description</th></tr>
+            <tr><td><code>--source</code></td><td>string</td><td><span class="arg-badge req">required</span></td><td>Source org alias</td></tr>
+            <tr><td><code>--target</code></td><td>string</td><td><span class="arg-badge req">required</span></td><td>Target org alias</td></tr>
+            <tr><td><code>--dry-run</code></td><td>flag</td><td><span class="arg-badge">optional</span></td><td>Check-only validation without writing to target</td></tr>
+            <tr><td><code>--types</code></td><td>string</td><td><span class="arg-badge">optional</span></td><td>Restrict to specific metadata types</td></tr>
+            <tr><td><code>--destructive</code></td><td>flag</td><td><span class="arg-badge">optional</span></td><td>Also remove components absent from source (requires confirmation)</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- sync-data -->
+      <div class="cmd-row" onclick="toggleCmd(this)">
+        <div class="cmd-top">
+          <span style="font-size:1.2rem">📤</span>
+          <div>
+            <div class="cmd-name">/cpq-sync:sync-data</div>
+            <div class="cmd-summary">Upsert CPQ records source → target via Bulk API v2, in dependency order</div>
+          </div>
+          <span class="cmd-chevron">▶</span>
+        </div>
+        <div class="cmd-body">
+          <div class="alert warn"><span>⚠️</span><div>Unresolved hardcoded IDs <strong>block</strong> this command unless <code>--dry-run</code> is set.</div></div>
+          <table style="margin-top:12px">
+            <tr><th>Argument</th><th>Type</th><th>Required</th><th>Description</th></tr>
+            <tr><td><code>--source</code></td><td>string</td><td><span class="arg-badge req">required</span></td><td>Source org alias</td></tr>
+            <tr><td><code>--target</code></td><td>string</td><td><span class="arg-badge req">required</span></td><td>Target org alias</td></tr>
+            <tr><td><code>--bundle</code></td><td>string</td><td><span class="arg-badge">optional</span></td><td>Product bundle name (e.g. "Laptop Pro") to scope the sync</td></tr>
+            <tr><td><code>--dry-run</code></td><td>flag</td><td><span class="arg-badge">optional</span></td><td>Show sync plan without writing to target</td></tr>
+            <tr><td><code>--objects</code></td><td>string</td><td><span class="arg-badge">optional</span></td><td>Comma-separated CPQ object names to restrict sync</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- validate-ids -->
+      <div class="cmd-row" onclick="toggleCmd(this)">
+        <div class="cmd-top">
+          <span style="font-size:1.2rem">🔍</span>
+          <div>
+            <div class="cmd-name">/cpq-sync:validate-ids</div>
+            <div class="cmd-summary">Scan a CPQ object for hardcoded 15/18-char IDs and validate their type</div>
+          </div>
+          <span class="cmd-chevron">▶</span>
+        </div>
+        <div class="cmd-body">
+          <table style="margin-top:12px">
+            <tr><th>Argument</th><th>Type</th><th>Required</th><th>Description</th></tr>
+            <tr><td><code>--org</code></td><td>string</td><td><span class="arg-badge req">required</span></td><td>Org alias to scan (typically source)</td></tr>
+            <tr><td><code>--object</code></td><td>string</td><td><span class="arg-badge req">required</span></td><td>API object name to scan</td></tr>
+            <tr><td><code>--field</code></td><td>string</td><td><span class="arg-badge">optional</span></td><td>Specific field to scan (default: all string fields)</td></tr>
+            <tr><td><code>--check-target</code></td><td>string</td><td><span class="arg-badge">optional</span></td><td>Target org alias — verify each ID exists there</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- test -->
+      <div class="cmd-row" onclick="toggleCmd(this)">
+        <div class="cmd-top">
+          <span style="font-size:1.2rem">🧪</span>
+          <div>
+            <div class="cmd-name">/cpq-sync:test</div>
+            <div class="cmd-summary">Run bundled validation (19 tests) against sample-data/ — no org needed</div>
+          </div>
+          <span class="cmd-chevron">▶</span>
+        </div>
+        <div class="cmd-body">
+          <p style="margin-top:12px">No arguments. Runs <code>tests/run-validation.sh</code> which executes <code>tests/assertions.js</code> against bundled sample data. Requires Node.js ≥ 18 in PATH.</p>
+          <div class="alert info" style="margin-top:10px"><span>✅</span><div>All 19 tests currently pass. Run this after any changes to <code>lib/</code> scripts.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AGENTS ── -->
+
+    <div id="agent-orchestrator" class="tab-panel">
+      <h2 class="section-title">🎯 sync-orchestrator</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#e8f4fd;font-size:1.4rem">🎯</div>
+          <div>
+            <div class="card-title">Sync Orchestrator</div>
+            <div class="card-desc">Top-level coordinator. Plans dependency order, invokes sub-agents in sequence, handles rollback on failure, writes audit log.</div>
+            <div class="tags">
+              <span class="tag">claude-sonnet-4-6</span>
+              <span class="tag green">Bash</span><span class="tag green">Read</span><span class="tag green">Write</span><span class="tag green">Agent</span>
+              <span class="tag gray">skill: cpq-object-model</span><span class="tag gray">skill: sync-data</span><span class="tag gray">skill: sync-metadata</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Pipeline (10 stages)</h3>
+          <pre><code>1. org-connector     → establish sessions for source + target
+2. validator         → pre-flight checks (ID scan, FK integrity, field validation)
+3. id-remapper       → build source→target ID remap map
+4. metadata-differ   → (if --types provided) produce metadata diff
+5. data-differ       → produce field-level data diff per object
+6. [DRY-RUN STOP]    → if --dry-run, report plan and stop here
+7. sync-metadata     → deploy metadata changes (if any)
+8. sync-data         → upsert data in dependency order
+9. validator         → post-flight checks (record count, FK integrity)
+10. audit-log        → write full audit report</code></pre>
+          <h3 class="sub-title">Rollback Policy</h3>
+          <ul>
+            <li>On failure after stage 7: retrieve affected target state, redeploy backup</li>
+            <li>For data: log all upserted external IDs, generate delete/restore script</li>
+            <li>If &gt; 1000 records affected: ask user before rolling back automatically</li>
+          </ul>
+          <h3 class="sub-title">Audit Log Entry Shape</h3>
+          <pre><code>{ "runId": "run-20260525-100000", "stage": "sync-data",
+  "object": "SBQQ__PriceAction__c", "status": "SUCCESS",
+  "recordsAffected": 1, "durationMs": 3240, "dryRun": false }</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div id="agent-connector" class="tab-panel">
+      <h2 class="section-title">🔌 org-connector</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#e3f5e3;font-size:1.4rem">🔌</div>
+          <div>
+            <div class="card-title">Org Connector</div>
+            <div class="card-desc">Manages authentication and session lifecycle for source and target orgs. Always the first agent called.</div>
+            <div class="tags">
+              <span class="tag">claude-sonnet-4-6</span>
+              <span class="tag green">Bash</span><span class="tag green">Read</span><span class="tag green">Write</span>
+              <span class="tag gray">skill: cpq-object-model</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Config location</h3>
+          <pre><code>~/.cpq-sync/config.json
+{
+  "orgs": {
+    "DEV": { "alias": "my-dev-sandbox",
+             "instanceUrl": "https://mycompany--dev.sandbox.my.salesforce.com" },
+    "UAT": { "alias": "my-uat-sandbox",
+             "instanceUrl": "https://mycompany--uat.sandbox.my.salesforce.com" }
+  },
+  "apiVersion": "66.0"
+}</code></pre>
+          <h3 class="sub-title">Error handling</h3>
+          <table>
+            <tr><th>Error</th><th>Action</th></tr>
+            <tr><td>Config missing</td><td>Stop → tell user to run /cpq-sync:setup</td></tr>
+            <tr><td>INVALID_SESSION_ID</td><td>Re-run sf org login web --alias &lt;alias&gt;</td></tr>
+            <tr><td>Network timeout</td><td>Retry 3× with 1s / 2s / 4s backoff</td></tr>
+            <tr><td>Org not found</td><td>Tell user to re-run /cpq-sync:setup --verify</td></tr>
+          </table>
+          <div class="alert warn" style="margin-top:12px"><span>🔒</span><div>Never logs access tokens or client secrets — relies on SF CLI credential store.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="agent-metadata" class="tab-panel">
+      <h2 class="section-title">📄 metadata-differ</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#f3e8ff;font-size:1.4rem">📄</div>
+          <div>
+            <div class="card-title">Metadata Differ</div>
+            <div class="card-desc">Retrieves metadata XML from both orgs, normalizes it, and produces a structured added/removed/modified diff per component.</div>
+            <div class="tags">
+              <span class="tag">claude-sonnet-4-6</span>
+              <span class="tag green">Bash</span><span class="tag green">Read</span><span class="tag green">Write</span>
+              <span class="tag gray">skill: metadata-compare</span><span class="tag gray">skill: cpq-object-model</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Steps</h3>
+          <ol>
+            <li>Retrieve metadata XML to temp dirs from both orgs via <code>sf project retrieve start</code></li>
+            <li>Normalize each file (strip <code>createdById</code>, <code>lastModifiedDate</code>, sort repeating elements)</li>
+            <li>Line-by-line diff of normalized content</li>
+            <li>Emit added/removed/modified component report</li>
+            <li>Clean up temp directories (even on error)</li>
+          </ol>
+          <h3 class="sub-title">Output shape</h3>
+          <pre><code>{ "modified": [
+    { "componentName": "PricebookEntry.LaptopPro_Standard",
+      "status": "modified",
+      "changes": [
+        { "line": 4,
+          "source": "&lt;unitPrice&gt;2499.00&lt;/unitPrice&gt;",
+          "target": "&lt;unitPrice&gt;2299.00&lt;/unitPrice&gt;" }
+      ]}
+  ], "identical": 42 }</code></pre>
+          <div class="alert info"><span>ℹ️</span><div>Read-only — never writes to any org. Uses <code>lib/metadata-differ.js</code> for normalization logic.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="agent-data" class="tab-panel">
+      <h2 class="section-title">📊 data-differ</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#fff3e0;font-size:1.4rem">📊</div>
+          <div>
+            <div class="card-title">Data Differ</div>
+            <div class="card-desc">Queries CPQ records via SOQL from both orgs and produces a field-level diff. Surfaces hardcoded IDs alongside the diff.</div>
+            <div class="tags">
+              <span class="tag">claude-sonnet-4-6</span>
+              <span class="tag green">Bash</span><span class="tag green">Read</span><span class="tag green">Write</span>
+              <span class="tag gray">skill: data-compare</span><span class="tag gray">skill: cpq-object-model</span><span class="tag gray">skill: id-remap</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Steps</h3>
+          <ol>
+            <li>SOQL <code>SELECT FIELDS(ALL)</code> from both orgs (paginated at 200 records)</li>
+            <li>Run id-remapper scan on source records → surface hardcoded IDs</li>
+            <li>Match records by <code>SBQQ__ExternalId__c</code> (or specified match field)</li>
+            <li>Field-level diff skipping system fields, formula fields, deep-diffing JSON blobs</li>
+            <li>Write report to <code>~/.cpq-sync/reports/data-diff-&lt;object&gt;-&lt;ts&gt;.json</code></li>
+          </ol>
+          <h3 class="sub-title">Governor limit handling</h3>
+          <ul>
+            <li>Max 200 records per SOQL page — paginates with <code>queryMore</code></li>
+            <li>Logs <code>AMBIGUOUS_MATCH</code> and skips if match field is not unique</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div id="agent-idremap" class="tab-panel">
+      <h2 class="section-title">🔄 id-remapper</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#fde8e8;font-size:1.4rem">🔄</div>
+          <div>
+            <div class="card-title">ID Remapper</div>
+            <div class="card-desc">Scans all record fields for embedded Salesforce IDs, resolves them to target org equivalents, and blocks sync if any remain unresolved.</div>
+            <div class="tags">
+              <span class="tag">claude-sonnet-4-6</span>
+              <span class="tag green">Bash</span><span class="tag green">Read</span><span class="tag green">Write</span>
+              <span class="tag gray">skill: id-remap</span><span class="tag gray">skill: cpq-object-model</span><span class="tag gray">skill: validate-id</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Resolution order</h3>
+          <ol>
+            <li><strong>External ID lookup</strong> on target — highest confidence</li>
+            <li><strong>Name lookup</strong> if external ID is blank</li>
+            <li><strong>No match</strong> → <code>targetId: null</code>, flag <code>MANUAL_REVIEW_REQUIRED</code></li>
+          </ol>
+          <h3 class="sub-title">Blocking behavior</h3>
+          <div class="alert danger"><span>🚫</span><div>If <code>requiresManualReview &gt; 0</code> and <code>--dry-run</code> is not set, the sync is <strong>blocked</strong>. Do not allow a sync with unresolved IDs.</div></div>
+          <h3 class="sub-title">Sample finding — the Laptop Pro price action</h3>
+          <pre><code>{ "path": "SBQQ__PricebookEntryId__c",
+  "value": "01t5e000003zXjmAAE",
+  "keyPrefix": "01t", "inferredType": "PricebookEntry",
+  "confidence": "high", "length": 18,
+  "targetId": null, "remapped": false,
+  "action": "MANUAL_REVIEW_REQUIRED" }</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div id="agent-validator" class="tab-panel">
+      <h2 class="section-title">✅ validator</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#e3f5e3;font-size:1.4rem">✅</div>
+          <div>
+            <div class="card-title">Validator</div>
+            <div class="card-desc">Pre-flight and post-flight checks — ID format, FK integrity, required fields, evaluation order uniqueness, picklist existence.</div>
+            <div class="tags">
+              <span class="tag">claude-sonnet-4-6</span>
+              <span class="tag green">Bash</span><span class="tag green">Read</span><span class="tag green">Write</span>
+              <span class="tag gray">skill: validate-id</span><span class="tag gray">skill: cpq-object-model</span><span class="tag gray">skill: data-compare</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Pre-flight checks</h3>
+          <table>
+            <tr><th>Check</th><th>Severity</th><th>Blocks?</th></tr>
+            <tr><td>Hardcoded ID scan</td><td><span class="tag" style="background:#fde8e8;color:#ba0517">CRITICAL</span></td><td>Yes</td></tr>
+            <tr><td>Required fields populated</td><td><span class="tag" style="background:#fde8e8;color:#ba0517">CRITICAL</span></td><td>Yes</td></tr>
+            <tr><td>Evaluation order uniqueness</td><td><span class="tag" style="background:#fde8e8;color:#ba0517">CRITICAL</span></td><td>Yes</td></tr>
+            <tr><td>Picklist value exists in target</td><td><span class="tag orange">WARNING</span></td><td>No</td></tr>
+          </table>
+          <h3 class="sub-title">Post-flight checks</h3>
+          <table>
+            <tr><th>Check</th><th>On failure</th></tr>
+            <tr><td>Record count match (source vs target)</td><td>Log COUNT_MISMATCH</td></tr>
+            <tr><td>FK integrity (spot-check 10 records per object)</td><td>Trigger rollback consultation</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SKILLS ── -->
+
+    <div id="skill-model" class="tab-panel">
+      <h2 class="section-title">🗂️ cpq-object-model</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#e8f4fd;font-size:1.4rem">🗂️</div>
+          <div>
+            <div class="card-title">CPQ Object Model</div>
+            <div class="card-desc"><strong>What:</strong> CPQ object dependency graph, insertion order, external ID conventions, known pitfalls.<br><strong>When:</strong> Before diffing, syncing, or validating any CPQ object.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Insertion order</h3>
+          <pre><code>1. Product2                         (no CPQ dependencies)
+2. SBQQ__DiscountSchedule__c        (no CPQ dependencies)
+3. SBQQ__DiscountTier__c            → SBQQ__Schedule__c
+4. SBQQ__ProductOptionGroup__c      → SBQQ__ConfiguredSKU__c (Product2)
+5. SBQQ__ProductOption__c           → ConfiguredSKU, OptionalSKU, OptionGroup
+6. SBQQ__PriceRule__c               (may ref Product2)
+7. SBQQ__PriceCondition__c          → SBQQ__Rule__c (PriceRule)
+8. SBQQ__PriceAction__c             → SBQQ__Rule__c (PriceRule)</code></pre>
+          <h3 class="sub-title">Known pitfalls</h3>
+          <ul>
+            <li><code>SBQQ__PriceAction__c</code> formula fields often contain hardcoded 18-char PricebookEntry IDs</li>
+            <li><code>SBQQ__EvaluationOrder__c</code> must be unique per scope in the target org</li>
+            <li><code>SBQQ__OptionGroup__c</code> on ProductOption must point to the <em>target</em> group ID</li>
+            <li>Deleting a DiscountSchedule referenced by a product cascades and fails — check first</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div id="skill-metacmp" class="tab-panel">
+      <h2 class="section-title">🧬 metadata-compare</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#f3e8ff;font-size:1.4rem">🧬</div>
+          <div>
+            <div class="card-title">Metadata Compare</div>
+            <div class="card-desc"><strong>What:</strong> Normalize and diff Salesforce metadata XML.<br><strong>When:</strong> Used by the metadata-differ agent to compare retrieved XML.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Elements stripped before comparison</h3>
+          <pre><code>createdById, createdDate, lastModifiedById, lastModifiedDate,
+systemModstamp, id (inner element)</code></pre>
+          <h3 class="sub-title">Additional normalization steps</h3>
+          <ol>
+            <li>Normalize line endings → <code>\n</code></li>
+            <li>Sort repeating child elements alphabetically (e.g. <code>&lt;fields&gt;</code> blocks)</li>
+            <li>Strip trailing whitespace per line</li>
+          </ol>
+          <h3 class="sub-title">Status values</h3>
+          <div class="tags">
+            <span class="tag green">identical</span>
+            <span class="tag orange">modified</span>
+            <span class="tag" style="background:#e3f5e3;color:var(--sf-green)">added</span>
+            <span class="tag" style="background:#fde8e8;color:#ba0517">removed</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="skill-datacmp" class="tab-panel">
+      <h2 class="section-title">⚖️ data-compare</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#fff3e0;font-size:1.4rem">⚖️</div>
+          <div>
+            <div class="card-title">Data Compare</div>
+            <div class="card-desc"><strong>What:</strong> Field-level record comparison with system/formula field skipping and JSON deep-diff.<br><strong>When:</strong> Used by the data-differ agent.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Always-skip fields</h3>
+          <pre><code>System: Id, CreatedById, CreatedDate, LastModifiedById,
+        LastModifiedDate, SystemModstamp, IsDeleted
+
+CPQ formula: SBQQ__ProductName__c, SBQQ__ProductCode__c,
+             SBQQ__ProductFamily__c, SBQQ__NetPrice__c</code></pre>
+          <h3 class="sub-title">JSON deep-diff</h3>
+          <p>Fields starting with <code>{</code> are parsed and compared structurally (key-sorted) rather than as strings.</p>
+          <h3 class="sub-title">Null delta</h3>
+          <p>Changes from <code>null → value</code> or <code>value → null</code> are flagged with <code>isNullDelta: true</code> to distinguish "never set" from "wrong value".</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="skill-idremap" class="tab-panel">
+      <h2 class="section-title">🔍 id-remap</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#fde8e8;font-size:1.4rem">🔍</div>
+          <div>
+            <div class="card-title">ID Remap</div>
+            <div class="card-desc"><strong>What:</strong> Detect embedded 15/18-char Salesforce IDs, infer object type from key prefix, resolve to target.<br><strong>When:</strong> Always run before any data sync.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Key prefix table</h3>
+          <table>
+            <tr><th>Prefix</th><th>Object</th><th>Confidence</th></tr>
+            <tr><td><code>01t</code></td><td>PricebookEntry</td><td>18-char → high</td></tr>
+            <tr><td><code>01s</code></td><td>Product2</td><td>18-char → high</td></tr>
+            <tr><td><code>0Qh</code></td><td>SBQQ__PriceRule__c</td><td>18-char → high</td></tr>
+            <tr><td><code>0Qi</code></td><td>SBQQ__PriceAction__c</td><td>18-char → high</td></tr>
+            <tr><td><code>a0Q</code></td><td>SBQQ__ProductOption__c</td><td>18-char → high</td></tr>
+            <tr><td><code>a0R</code></td><td>SBQQ__DiscountSchedule__c</td><td>18-char → high</td></tr>
+            <tr><td><code>a0T</code></td><td>SBQQ__DiscountTier__c</td><td>18-char → high</td></tr>
+            <tr><td><code>006</code></td><td>Opportunity</td><td>18-char → high</td></tr>
+          </table>
+          <h3 class="sub-title">Resolution fallback tree</h3>
+          <pre><code>1. SBQQ__ExternalId__c exact match on target   → confidence: high
+2. ProductCode match (Product2 IDs)             → confidence: high
+3. Name match (case-insensitive)                → confidence: medium
+4. Name after sandbox suffix strip              → confidence: low
+5. No match → targetId: null, MANUAL_REVIEW_REQUIRED</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div id="skill-syncdata" class="tab-panel">
+      <h2 class="section-title">📤 sync-data</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#e3f5e3;font-size:1.4rem">📤</div>
+          <div>
+            <div class="card-title">Sync Data</div>
+            <div class="card-desc"><strong>What:</strong> Bulk API v2 upsert patterns, dependency ordering, partial-failure recovery, dry-run.<br><strong>When:</strong> Used by sync-orchestrator when pushing data changes.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Upsert command</h3>
+          <pre><code>sf data upsert bulk \
+  --sobject SBQQ__PriceRule__c \
+  --file /tmp/price-rules.csv \
+  --external-id-field SBQQ__ExternalId__c \
+  --target-org &lt;target-alias&gt; \
+  --wait 10</code></pre>
+          <h3 class="sub-title">Retry logic</h3>
+          <table>
+            <tr><th>Error</th><th>Retry</th><th>Backoff</th></tr>
+            <tr><td>UNABLE_TO_LOCK_ROW</td><td>Up to 3×</td><td>2s / 5s / 15s</td></tr>
+            <tr><td>REQUEST_LIMIT_EXCEEDED</td><td>Up to 3×</td><td>2s / 5s / 15s</td></tr>
+            <tr><td>FIELD_INTEGRITY_EXCEPTION</td><td>No retry</td><td>Log and skip</td></tr>
+          </table>
+          <div class="alert warn"><span>⚠️</span><div>On partial failure, child records of failed parents are <strong>never</strong> upserted. They are logged for manual retry.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="skill-syncmeta" class="tab-panel">
+      <h2 class="section-title">🚀 sync-metadata</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#f3e8ff;font-size:1.4rem">🚀</div>
+          <div>
+            <div class="card-title">Sync Metadata</div>
+            <div class="card-desc"><strong>What:</strong> SF CLI deploy patterns, check-only dry-run, destructive changes, rollback strategy.<br><strong>When:</strong> Used by sync-orchestrator to push metadata changes.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Deploy commands</h3>
+          <pre><code># Standard deploy
+sf project deploy start \
+  --manifest manifest/package.xml \
+  --target-org &lt;target-alias&gt; \
+  --test-level RunLocalTests --wait 30
+
+# Dry-run (check-only)
+sf project deploy start \
+  --manifest manifest/package.xml \
+  --target-org &lt;target-alias&gt; \
+  --dry-run --test-level RunLocalTests --wait 30</code></pre>
+          <h3 class="sub-title">Test level by environment</h3>
+          <table>
+            <tr><th>Environment</th><th>Test level</th></tr>
+            <tr><td>Scratch org</td><td>NoTestRun</td></tr>
+            <tr><td>Dev / UAT sandbox</td><td>RunLocalTests</td></tr>
+            <tr><td>Production</td><td>RunAllTestsInOrg</td></tr>
+          </table>
+          <div class="alert danger"><span>🚫</span><div>Profile and PermissionSet changes are <strong>stripped automatically</strong> — never sync these between orgs.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="skill-validate" class="tab-panel">
+      <h2 class="section-title">🛡️ validate-id</h2>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:#e3f5e3;font-size:1.4rem">🛡️</div>
+          <div>
+            <div class="card-title">Validate ID</div>
+            <div class="card-desc"><strong>What:</strong> Verify ID format (length, charset, key prefix), infer object type, optionally confirm existence in target.<br><strong>When:</strong> Post-remap and pre-flight validation.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h3 class="sub-title">Format rules</h3>
+          <ol>
+            <li>Length exactly 15 or 18 characters</li>
+            <li>All characters alphanumeric (<code>[A-Za-z0-9]</code>)</li>
+            <li>First 3 chars match a known key prefix</li>
+          </ol>
+          <h3 class="sub-title">Status values</h3>
+          <table>
+            <tr><th>Status</th><th>Meaning</th></tr>
+            <tr><td><span class="tag green">VALID</span></td><td>Format OK, exists in target</td></tr>
+            <tr><td><span class="tag orange">MISSING_IN_TARGET</span></td><td>Format OK, not found in target org</td></tr>
+            <tr><td><span class="tag" style="background:#fde8e8;color:#ba0517">TYPE_MISMATCH</span></td><td>Key prefix doesn't match expected field type</td></tr>
+            <tr><td><span class="tag" style="background:#fde8e8;color:#ba0517">INVALID_FORMAT</span></td><td>Wrong length or non-alphanumeric chars</td></tr>
+          </table>
+          <h3 class="sub-title">CPQ-specific type checks</h3>
+          <table>
+            <tr><th>Field</th><th>Expected prefix</th></tr>
+            <tr><td><code>SBQQ__PricebookEntryId__c</code></td><td><code>01t</code></td></tr>
+            <tr><td><code>SBQQ__Rule__c</code> on PriceAction</td><td><code>0Qh</code></td></tr>
+            <tr><td><code>SBQQ__Schedule__c</code> on DiscountTier</td><td><code>a0R</code></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Footer ── -->
+<footer style="background:var(--sf-dark);color:#fff;padding:28px 32px;margin-top:auto;display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+  <img
+    src="https://media.licdn.com/dms/image/v2/D5603AQH3ARFIe5-gLw/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1689609808020?e=1781136000&v=beta&t=sMyjJaocfh4yo2drlR2jbvXEG3WKeCo0KFQdB_RmiAA"
+    alt="Srinivasa Pusuluri"
+    style="width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.3);object-fit:cover;flex-shrink:0"
+    onerror="this.style.display='none'"
+  />
+  <div>
+    <div style="font-size:.82rem;opacity:.65;letter-spacing:.5px;text-transform:uppercase;font-weight:600;margin-bottom:3px">Prepared by</div>
+    <a href="https://www.linkedin.com/in/pusulurisrinivasa/" target="_blank" rel="noopener"
+       style="color:#5ab4f5;text-decoration:none;font-weight:700;font-size:1rem;display:flex;align-items:center;gap:8px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+      Srinivasa Pusuluri
+    </a>
+    <div style="font-size:.78rem;opacity:.6;margin-top:3px">Salesforce Architect &amp; Claude Code Plugin Developer</div>
+  </div>
+  <div style="margin-left:auto;text-align:right;font-size:.78rem;opacity:.5">
+    <div>CPQ Sync Plugin &nbsp;·&nbsp; v1.0.0</div>
+    <div style="margin-top:3px">Claude Code &nbsp;·&nbsp; SF API 66.0</div>
+  </div>
+</footer>
+
+<script>
+  function show(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function toggleCmd(row) {
+    row.classList.toggle('open');
+  }
+</script>
+</body>
+</html>

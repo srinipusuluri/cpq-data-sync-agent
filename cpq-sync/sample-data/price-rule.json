@@ -1,0 +1,31 @@
+{
+  "priceRule": {
+    "Id": "0Qh000000000001AAA",
+    "Name": "Laptop Pro Volume Discount Rule",
+    "SBQQ__Active__c": true,
+    "SBQQ__EvaluationOrder__c": 1,
+    "SBQQ__ConditionsMet__c": "All",
+    "SBQQ__Scope__c": "Quote",
+    "SBQQ__ExternalId__c": "PRICE-RULE-LAPTOP-VOL-001",
+    "CreatedById": "005000000000001AAA",
+    "CreatedDate": "2024-02-01T09:00:00.000Z",
+    "LastModifiedById": "005000000000001AAA",
+    "LastModifiedDate": "2024-04-10T11:15:00.000Z"
+  },
+  "priceAction": {
+    "Id": "0Qi000000000001AAA",
+    "Name": "Apply Pricebook Entry Override",
+    "SBQQ__Rule__c": "0Qh000000000001AAA",
+    "SBQQ__TargetField__c": "SBQQ__SpecialPrice__c",
+    "SBQQ__Type__c": "Formula",
+    "SBQQ__ValueFormula__c": "IF(SBQQ__Quantity__c >= 10, PricebookEntry.UnitPrice * 0.85, null)",
+    "SBQQ__PricebookEntryId__c": "01t5e000003zXjmAAE",
+    "SBQQ__ExternalId__c": "PRICE-ACTION-LAPTOP-VOL-001",
+    "SBQQ__CalculateImmediately__c": true,
+    "SBQQ__ApplyImmediately__c": false,
+    "CreatedById": "005000000000001AAA",
+    "CreatedDate": "2024-02-01T09:05:00.000Z",
+    "LastModifiedById": "005000000000001AAA",
+    "LastModifiedDate": "2024-04-10T11:15:00.000Z"
+  }
+}

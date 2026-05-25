@@ -1,0 +1,14 @@
+{
+  "Id": "a0S000000000001AAA",
+  "Name": "Laptop Pro Options",
+  "SBQQ__ConfiguredSKU__c": "01t000000000001AAA",
+  "SBQQ__Number__c": 1,
+  "SBQQ__MaxOptions__c": null,
+  "SBQQ__MinOptions__c": 1,
+  "SBQQ__OptionSelectionMethod__c": "Managed",
+  "SBQQ__ExternalId__c": "LAPTOP-PRO-001-GROUP-1",
+  "CreatedById": "005000000000001AAA",
+  "CreatedDate": "2024-01-15T10:02:00.000Z",
+  "LastModifiedById": "005000000000001AAA",
+  "LastModifiedDate": "2024-03-01T14:30:00.000Z"
+}

@@ -1,0 +1,21 @@
+{
+  "_comment": "Expected output of id-remapper running against price-rule.json priceAction record",
+  "hardcodedIds": [
+    {
+      "path": "SBQQ__PricebookEntryId__c",
+      "sourceId": "01t5e000003zXjmAAE",
+      "length": 18,
+      "keyPrefix": "01t",
+      "inferredType": "PricebookEntry",
+      "confidence": "high",
+      "targetId": null,
+      "remapped": false,
+      "action": "MANUAL_REVIEW_REQUIRED"
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "remapped": 0,
+    "requiresManualReview": 1
+  }
+}
